@@ -11,7 +11,7 @@
 EDT `2026.2.2+21` и Java из её дистрибутива. Скачайте полный комплект и достаньте
 из него `edt-dark-factory-update-site.zip`. Для установки одного плагина можно
 взять отдельный `update-site.zip` из файлов выпуска.
-[Выпуск EDT Dark Factory](https://github.com/andromanpro/codepilot1c-edt/releases/tag/v1.4.0.20261208-workflow03)
+[Выпуск EDT Dark Factory](https://github.com/andromanpro/edt-dark-factory/releases/tag/v1.4.0.20261208-workflow03)
 
 В отдельной установке EDT откройте «Справка → Установить новое ПО → Добавить → Архив»,
 выберите установочный ZIP, установите EDT Dark Factory и перезапустите среду.
