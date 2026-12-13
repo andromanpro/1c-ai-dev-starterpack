@@ -20,6 +20,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -114,8 +115,8 @@ def scan_text(path: Path, text: str, deny: list[str], lang_check: bool = True):
                 target = m.group(1)
                 if target.startswith(("http://", "https://", "#", "mailto:")):
                     continue
-                rel = target.split("#")[0]
-                if rel and not (path.parent / rel).exists():
+                rel = unquote(target.split("#", 1)[0].split("?", 1)[0])
+                if rel and (Path(rel).anchor or "\x00" in rel or not (path.parent / rel).exists()):
                     findings.append((path, n, "битая ссылка", rel))
     for n, line in enumerate(text.splitlines(), 1):
         for rx, what, mask in SECRETS:
@@ -237,6 +238,7 @@ def _clean_sample() -> str:
 
 def selftest() -> int:
     import tempfile, os
+    from urllib.parse import quote
     deny = ["тестзапретноеимя"]
     ok = True
     with tempfile.TemporaryDirectory() as td:
@@ -246,6 +248,16 @@ def selftest() -> int:
         clean.write_text(_clean_sample(), encoding="utf-8")
         dirty_f, _ = scan_file(dirty, deny)
         clean_f, _ = scan_file(clean, deny)
+        # Редактор статей записывает кириллицу и пробелы в адресах изображений как %XX.
+        assets = Path(td) / "От идеи до поставки.assets"
+        assets.mkdir()
+        (assets / "схема.png").touch()
+        links = [quote(f"{assets.name}/{name}.png") for name in ("схема", "пропуск")]
+        sample = f"![Схема]({links[0]}#рисунок)\n![Пропуск]({links[1]})"
+        found, _ = scan_text(clean, sample, [])
+        if [(n, what) for _, n, what, _ in found] != [(2, "битая ссылка")]:
+            print("САМОТЕСТ ПРОВАЛЕН: из двух ссылок с кириллицей должна быть отклонена только отсутствующая")
+            ok = False
     kinds = {what for _, _, what, _ in dirty_f}
     # Именованные категории, а не их количество: при проверке «не меньше пяти»
     # выпадение одной (например, внутреннего IP из-за ошибки в шаблоне)
